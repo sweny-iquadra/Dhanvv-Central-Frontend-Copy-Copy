@@ -1,0 +1,44 @@
+{
+  "name": "dhanvv-healthcare-monorepo",
+  "version": "1.0.0",
+  "description": "Dhanvv Healthcare Microservices Monorepo",
+  "type": "module",
+  "private": true,
+  "workspaces": [
+    "patients",
+    "super-admin",
+    "hospitals",
+    "doctors",
+    "pharmacies",
+    "laboratories"
+  ],
+  "scripts": {
+    "dev:patients": "npm run dev --workspace=patients",
+    "dev:super-admin": "npm run dev --workspace=super-admin",
+    "dev:hospitals": "npm run dev --workspace=hospitals",
+    "dev:doctors": "npm run dev --workspace=doctors",
+    "dev:pharmacies": "npm run dev --workspace=pharmacies",
+    "dev:laboratories": "npm run dev --workspace=laboratories",
+    "build:patients": "npm run build --workspace=patients",
+    "build:super-admin": "npm run build --workspace=super-admin",
+    "build:hospitals": "npm run build --workspace=hospitals",
+    "build:doctors": "npm run build --workspace=doctors",
+    "build:pharmacies": "npm run build --workspace=pharmacies",
+    "build:laboratories": "npm run build --workspace=laboratories",
+    "build:all": "npm run build --workspaces",
+    "install:all": "npm install"
+  },
+  "dependencies": {
+    "lucide-react": "^0.545.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-router-dom": "^7.9.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.14",
+    "@vitejs/plugin-react": "^5.0.4",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.14",
+    "vite": "^7.1.7"
+  }
+}

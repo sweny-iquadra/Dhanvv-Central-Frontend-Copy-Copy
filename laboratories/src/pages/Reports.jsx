@@ -1,0 +1,298 @@
+import { useState, useEffect, useMemo } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/ToastContext';
+import { useLabSelection } from '../contexts/LabSelectionContext';
+import { FileCheck, Search, Download, Eye, Upload, Calendar } from 'lucide-react';
+import { reports as initialReports, orders, laboratories } from '../data/labData';
+
+const Reports = () => {
+    const { user } = useAuth();
+    const toast = useToast();
+    const { selectedLab } = useLabSelection();
+
+    const [reports, setReports] = useState(() => {
+        const saved = localStorage.getItem('labReports');
+        return saved ? JSON.parse(saved) : initialReports;
+    });
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedReport, setSelectedReport] = useState(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    const isAdmin = user?.isAdmin;
+
+    useEffect(() => {
+        localStorage.setItem('labReports', JSON.stringify(reports));
+    }, [reports]);
+
+    const filteredReports = useMemo(() => {
+        let filtered = reports;
+
+        if (selectedLab) {
+            const labOrders = orders.filter(o => o.labId === selectedLab.id);
+            const orderIds = labOrders.map(o => o.id);
+            filtered = filtered.filter(report => orderIds.includes(report.orderId));
+        }
+
+        if (searchTerm) {
+            filtered = filtered.filter(report =>
+                report.reportId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                report.patientName.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+        }
+
+        return filtered.sort((a, b) => new Date(b.generatedDate) - new Date(a.generatedDate));
+    }, [reports, selectedLab, searchTerm]);
+
+    const getOrderId = (orderId) => {
+        const order = orders.find(o => o.id === orderId);
+        return order?.orderId || 'Unknown';
+    };
+
+    const getLabName = (orderId) => {
+        const order = orders.find(o => o.id === orderId);
+        if (order) {
+            const lab = laboratories.find(l => l.id === order.labId);
+            return lab?.name || 'Unknown Lab';
+        }
+        return 'Unknown Lab';
+    };
+
+    const handleDownload = (report) => {
+        if (!isAdmin) {
+            const order = orders.find(o => o.id === report.orderId);
+            if (!user?.labPermissions || !order || !user.labPermissions[order.labId]?.reports?.read) {
+                toast.error('Access denied. Insufficient permissions.');
+                return;
+            }
+        }
+        toast.success(`Downloading report ${report.reportId}...`);
+    };
+
+    if (!selectedLab) {
+        return (
+            <div className="space-y-6">
+                <div className="flex items-center gap-3">
+                    <div className="p-3 bg-gradient-to-br from-violet-600 to-purple-600 rounded-xl">
+                        <FileCheck className="w-8 h-8 text-white" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-bold text-gray-900">Test Reports</h1>
+                        <p className="text-gray-600">View and manage test reports</p>
+                    </div>
+                </div>
+                <div className="bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-8 text-center">
+                    <FileCheck className="w-16 h-16 text-yellow-600 mx-auto mb-4" />
+                    <h3 className="text-xl font-bold text-gray-900 mb-2">No Laboratory Selected</h3>
+                    <p className="text-gray-600">Please select a laboratory from the Dashboard</p>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                    <div className="p-3 bg-gradient-to-br from-violet-600 to-purple-600 rounded-xl">
+                        <FileCheck className="w-8 h-8 text-white" />
+                    </div>
+                    <div>
+                        <h1 className="text-3xl font-bold text-gray-900">Test Reports</h1>
+                        <p className="text-gray-600">{selectedLab.name}</p>
+                    </div>
+                </div>
+                {isAdmin && (
+                    <button className="btn-primary flex items-center gap-2">
+                        <Upload className="w-5 h-5" />
+                        Upload Report
+                    </button>
+                )}
+            </div>
+
+            <div className="bg-white rounded-2xl p-4 border-2 border-gray-200">
+                <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                    <input
+                        type="text"
+                        placeholder="Search by Report ID or Patient Name..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="input-modern pl-10"
+                    />
+                </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                    <table className="w-full">
+                        <thead className="bg-gradient-to-r from-violet-50 to-purple-50 border-b-2 border-gray-200">
+                            <tr>
+                                <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Report ID</th>
+                                <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Patient</th>
+                                <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Order ID</th>
+                                <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Test Type</th>
+                                <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Generated Date</th>
+                                <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
+                                <th className="px-6 py-4 text-right text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-200">
+                            {filteredReports.map(report => (
+                                <tr key={report.id} className="hover:bg-violet-50/50 transition-colors">
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center gap-3">
+                                            <div className="p-2 bg-violet-100 rounded-lg">
+                                                <FileCheck className="w-5 h-5 text-violet-600" />
+                                            </div>
+                                            <div className="font-bold text-gray-900">{report.reportId}</div>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="font-semibold text-gray-900">{report.patientName}</div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="text-sm text-gray-900">{getOrderId(report.orderId)}</div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="text-sm font-medium text-gray-900">{report.testType}</div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <div className="flex items-center gap-2 text-sm text-gray-900">
+                                            <Calendar className="w-4 h-4 text-violet-600" />
+                                            <span>{new Date(report.generatedDate).toLocaleDateString()}</span>
+                                        </div>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap">
+                                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${report.status === 'Final' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                            }`}>
+                                            {report.status}
+                                        </span>
+                                    </td>
+                                    <td className="px-6 py-4 whitespace-nowrap text-right">
+                                        <div className="flex items-center justify-end gap-2">
+                                            <button
+                                                onClick={() => {
+                                                    setSelectedReport(report);
+                                                    setIsModalOpen(true);
+                                                }}
+                                                className="p-2 bg-violet-100 hover:bg-violet-200 text-violet-700 rounded-lg transition-colors"
+                                                title="View Details"
+                                            >
+                                                <Eye className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleDownload(report)}
+                                                className="p-2 bg-green-100 hover:bg-green-200 text-green-700 rounded-lg transition-colors"
+                                                title="Download"
+                                            >
+                                                <Download className="w-4 h-4" />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                {filteredReports.length === 0 && (
+                    <div className="text-center py-12">
+                        <FileCheck className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+                        <p className="text-gray-500 font-semibold">No reports found</p>
+                    </div>
+                )}
+            </div>
+
+            {isModalOpen && selectedReport && (
+                console.log(selectedReport),
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+                        <div className="p-6 border-b border-gray-200">
+                            <div className="flex items-center justify-between">
+                                <h2 className="text-2xl font-bold text-gray-900">Report Details</h2>
+                                <button
+                                    onClick={() => setIsModalOpen(false)}
+                                    className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="p-6 space-y-4">
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Report ID</p>
+                                    <p className="text-lg font-bold">{selectedReport.reportId}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Status</p>
+                                    <span className={`inline-block px-3 py-1 rounded-full text-sm font-semibold ${selectedReport.status === 'Final' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
+                                        }`}>
+                                        {selectedReport.status}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Patient Name</p>
+                                    <p className="font-semibold">{selectedReport.patientName}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Order ID</p>
+                                    <p className="font-semibold">{getOrderId(selectedReport.orderId)}</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <p className="text-sm text-gray-500 mb-1">Test Type</p>
+                                <p className="font-semibold">{selectedReport.testType}</p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Generated Date</p>
+                                    <p className="font-semibold">{new Date(selectedReport.generatedDate).toLocaleString()}</p>
+                                </div>
+                                <div>
+                                    <p className="text-sm text-gray-500 mb-1">Laboratory</p>
+                                    <p className="font-semibold">{getLabName(selectedReport.orderId)}</p>
+                                </div>
+                            </div>
+
+                            <div className="bg-gray-50 rounded-xl p-4 border-2 border-gray-200">
+                                <h4 className="font-bold text-gray-900 mb-3">Test Results</h4>
+                                <div className="space-y-2">
+                                    {Object.entries(selectedReport.results || {}).map(([key, value]) => (
+                                        <div key={key} className="flex justify-between text-sm">
+                                            <span className="text-gray-600">{key}:</span>
+                                            <span className="font-semibold">{value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="p-6 border-t border-gray-200 flex gap-3">
+                            <button
+                                onClick={() => handleDownload(selectedReport)}
+                                className="btn-primary flex-1 flex items-center justify-center gap-2"
+                            >
+                                <Download className="w-5 h-5" />
+                                Download Report
+                            </button>
+                            <button
+                                onClick={() => setIsModalOpen(false)}
+                                className="btn-secondary flex-1"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default Reports;

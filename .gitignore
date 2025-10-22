@@ -1,0 +1,53 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Monorepo: ignore dependencies and builds in all subprojects
+**/node_modules/
+**/dist/
+**/dist-ssr/
+
+# Environment files (keep examples tracked)
+.env
+.env.*
+!.env.example
+
+# Test and coverage outputs
+coverage
+.nyc_output
+
+# Tool caches
+.eslintcache
+.turbo
+.parcel-cache
+.vite
+
+# OS-specific files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Temporary directories
+tmp
+temp

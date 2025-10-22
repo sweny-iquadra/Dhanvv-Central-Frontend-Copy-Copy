@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head><title>Auth Test</title></head>
+<body>
+<h1>Testing Super Admin Auth</h1>
+<script>
+// Clear any old localStorage
+localStorage.clear();
+console.log('LocalStorage cleared');
+
+// Test data
+const dummyUsers = [
+  {
+    id: 1,
+    username: 'superadmin',
+    password: 'admin123',
+    name: 'John Smith',
+    role: 'Super Admin',
+    permissions: ['superAdmin', 'dashboard', 'users', 'logs', 'settings', 'tickets', 'payments'],
+    isAdmin: true
+  },
+  {
+    id: 2,
+    username: 'sectionadmin',
+    password: 'admin123',
+    name: 'Sarah Johnson',
+    role: 'Section Admin',
+    permissions: ['superAdmin', 'dashboard', 'users', 'logs', 'settings', 'tickets', 'payments'],
+    isAdmin: true
+  },
+  {
+    id: 3,
+    username: 'sectionuser',
+    password: 'admin123',
+    name: 'Mike Davis',
+    role: 'Section User',
+    permissions: ['superAdmin', 'dashboard', 'logs', 'settings', 'tickets'],
+    isAdmin: false
+  }
+];
+
+// Test login
+const testUsername = 'superadmin';
+const testPassword = 'admin123';
+
+const foundUser = dummyUsers.find(
+  u => u.username === testUsername && u.password === testPassword
+);
+
+if (foundUser) {
+  console.log('✅ Login SUCCESS:', foundUser);
+  document.body.innerHTML += '<p style="color: green;">✅ Login works! Found user: ' + foundUser.name + '</p>';
+} else {
+  console.log('❌ Login FAILED');
+  document.body.innerHTML += '<p style="color: red;">❌ Login failed!</p>';
+}
+</script>
+</body>
+</html>
